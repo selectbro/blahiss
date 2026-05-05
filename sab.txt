@@ -1,0 +1,421 @@
+# =====================================================
+#two pass symbol intermediate code generation error table pool table literal table
+# =====================================================
+
+symbol_table = {}
+literal_table = []
+pool_table = [0]
+intermediate_code = []
+error_table = []
+
+lc = 0
+
+program = [
+    "START 100",
+    "MOVER AREG ='5'",
+    "ADD BREG ='1'",
+    "LOOP SUB AREG ='1'",
+    "ORIGIN 200",
+    "TEMP EQU 300",
+    "MOVEM AREG X",
+    "X DS 1",
+    "INVALIDOP AREG B",
+    "END"
+]
+
+valid_opcodes = ["START","END","MOVER","ADD","SUB","MOVEM","DS","ORIGIN"]
+
+for line_no, line in enumerate(program, start=1):
+    words = line.split()
+
+    if not words:
+        continue
+
+    if words[0] == "START":
+        lc = int(words[1])
+
+    elif words[0] == "ORIGIN":
+        lc = int(words[1])
+
+    elif len(words) >= 3 and words[1] == "EQU":
+        symbol_table[words[0]] = int(words[2])
+
+    elif words[0] == "END":
+        for i in range(len(literal_table)):
+            if literal_table[i][1] is None:
+                literal_table[i] = (literal_table[i][0], lc)
+                lc += 1
+        pool_table.append(len(literal_table))
+
+    else:
+        if words[0] not in valid_opcodes:
+            if len(words) < 2:
+                error_table.append((line_no, "Invalid Statement", line))
+                continue
+            opcode = words[1]
+        else:
+            opcode = words[0]
+
+        if opcode not in valid_opcodes:
+            error_table.append((line_no, "Invalid Opcode", opcode))
+            continue
+
+        if words[0] not in valid_opcodes:
+            if words[0] in symbol_table:
+                error_table.append((line_no, "Duplicate Symbol", words[0]))
+            else:
+                symbol_table[words[0]] = lc
+            operands = words[2:]
+        else:
+            operands = words[1:]
+
+        for op in operands:
+            if "=" in op:
+                if op not in [lit[0] for lit in literal_table]:
+                    literal_table.append((op, None))
+
+        intermediate_code.append((lc, opcode, operands))
+        lc += 1
+
+print("\n===== ASSEMBLER OUTPUT =====")
+print("SYMBOL TABLE:", symbol_table)
+print("LITERAL TABLE:", literal_table)
+print("POOL TABLE:", pool_table)
+
+print("\nINTERMEDIATE CODE:")
+for i in intermediate_code:
+    print(i)
+
+print("\nMACHINE CODE:")
+for i in intermediate_code:
+    print("MC:", i)
+
+print("\nERROR TABLE:")
+for e in error_table:
+    print(e)
+
+
+# =====================================================
+# 2. TWO PASS MACRO PROCESSOR (WITH NESTED MACRO) mnt and mdt and expansion
+# =====================================================
+
+MNT = {}
+MDT = []
+
+program = [
+    "MACRO",
+    "M1 &A",
+    "M2 &A",
+    "MEND",
+    "MACRO",
+    "M2 &B",
+    "ADD &B",
+    "MEND",
+    "START",
+    "M1 X",
+    "END"
+]
+
+i = 0
+while i < len(program):
+    if program[i] == "MACRO":
+        i += 1
+        header = program[i].split()
+        name = header[0]
+
+        MNT[name] = len(MDT)
+        MDT.append(program[i])
+
+        i += 1
+        while program[i] != "MEND":
+            MDT.append(program[i])
+            i += 1
+        MDT.append("MEND")
+    i += 1
+
+print("\n===== MACRO PROCESSOR =====")
+print("MNT:", MNT)
+print("MDT:", MDT)
+
+print("\nExpanded Code:")
+i = 0
+while i < len(program):
+    words = program[i].split()
+
+    if words[0] in MNT:
+        mdt_index = MNT[words[0]]
+        actual = words[1:]
+
+        while MDT[mdt_index] != "MEND":
+            print(MDT[mdt_index])
+            mdt_index += 1
+    else:
+        if words[0] not in ["MACRO", "MEND"]:
+            print(program[i])
+    i += 1
+ # 3 lex9cal anaylsis part of speech tokens error 
+import re
+
+print("\n===== LEXICAL ANALYSIS =====")
+
+# -------- PART 1: Programming Language Tokens --------
+keywords = ["int", "if", "else", "while", "return"]
+
+code = "int a = 5 if a > 2 return a"
+
+# Tokenize using regex (better than split)
+tokens = re.findall(r"[A-Za-z_]+|\d+|[=><+*/-]", code)
+
+print("\n--- Tokens (C-like code) ---")
+for token in tokens:
+    if token in keywords:
+        print(token, "-> Keyword")
+    elif re.match(r"[0-9]+", token):
+        print(token, "-> Constant")
+    elif re.match(r"[A-Za-z_]+", token):
+        print(token, "-> Identifier")
+    else:
+        print(token, "-> Operator")
+
+
+# -------- PART 2: Parts of Speech --------
+print("\n--- Parts of Speech ---")
+
+sentence = "dog runs"
+words = sentence.split()
+
+pos_table = {
+    "dog": "noun",
+    "runs": "verb"
+}
+
+for w in words:
+    print(w, "->", pos_table.get(w, "unknown"))
+
+
+#4 YACC syntax built in variable expression 
+print("\n===== YACC SIMULATION =====")
+
+import math
+
+# Symbol table (variables)
+variables = {}
+
+# ---------------------------
+# 1. Arithmetic Expression
+# ---------------------------
+def eval_arithmetic(expr):
+    return eval(expr)
+
+# ---------------------------
+# 2. Variables Handling
+# ---------------------------
+def eval_with_variables(expr):
+    return eval(expr, {}, variables)
+
+# ---------------------------
+# 3. Built-in Functions
+# ---------------------------
+def eval_with_functions(expr):
+    return eval(expr, {"math": math}, variables)
+
+# ---------------------------
+# INPUT PROGRAM
+# ---------------------------
+program = [
+    "a = 5",
+    "b = 10",
+    "c = a + b * 2",
+    "d = math.sqrt(c)"
+]
+
+# ---------------------------
+# PROCESS
+# ---------------------------
+for line in program:
+    var, expr = line.split("=")
+    var = var.strip()
+    expr = expr.strip()
+
+    # Decide evaluation type
+    if "math" in expr:
+        result = eval_with_functions(expr)
+        print(f"[Built-in Function] {var} = {result}")
+
+    elif any(ch.isalpha() for ch in expr):
+        result = eval_with_variables(expr)
+        print(f"[Variable Expression] {var} = {result}")
+
+    else:
+        result = eval_arithmetic(expr)
+        print(f"[Arithmetic Expression] {var} = {result}")
+
+    variables[var] = result
+
+
+#5 quadruple three address condition triple indirect 
+# =====================================================
+# TAC GENERATOR (OPTIONAL CONDITION)
+# =====================================================
+
+def generate(condition, assignment):
+    tac = []
+    quads = []
+    triples = []
+    temp_count = 1
+
+    def new_temp():
+        nonlocal temp_count
+        t = f"t{temp_count}"
+        temp_count += 1
+        return t
+
+    # -------------------------
+    # Handle RHS of assignment
+    # -------------------------
+    lhs, rhs = assignment.split("=")
+    lhs = lhs.strip()
+    rhs = rhs.strip()
+
+    def handle_expr(expr):
+        tokens = expr.split()
+        if len(tokens) == 3:
+            t = new_temp()
+            tac.append(f"{t} = {tokens[0]} {tokens[1]} {tokens[2]}")
+            quads.append((tokens[1], tokens[0], tokens[2], t))
+            triples.append((tokens[1], tokens[0], tokens[2]))
+            return t
+        return expr
+
+    # -------------------------
+    # CASE 1: IF CONDITION EXISTS
+    # -------------------------
+    if condition.strip() != "":
+        cond_tokens = condition.split()
+
+        if len(cond_tokens) == 3:
+            op1, op, op2 = cond_tokens
+        elif len(cond_tokens) == 5:
+            t = handle_expr(" ".join(cond_tokens[2:]))
+            op1 = cond_tokens[0]
+            op = cond_tokens[1]
+            op2 = t
+        else:
+            print("Unsupported condition format")
+            return
+
+        tac.append(f"if {op1} {op} {op2} goto L1")
+        tac.append("goto L2")
+        quads.append((f"IF{op}", op1, op2, "L1"))
+        quads.append(("GOTO", "-", "-", "L2"))
+        triples.append((f"IF{op}", op1, op2))
+        triples.append(("GOTO", "-", "-"))
+
+        result = handle_expr(rhs)
+        tac.append(f"L1: {lhs} = {result}")
+        tac.append("L2:")
+        quads.append(("=", result, "-", lhs))
+        triples.append(("=", f"({len(triples)-1})", lhs))
+
+    # -------------------------
+    # CASE 2: ONLY ASSIGNMENT
+    # -------------------------
+    else:
+        result = handle_expr(rhs)
+        tac.append(f"{lhs} = {result}")
+        quads.append(("=", result, "-", lhs))
+        triples.append(("=", result, lhs))
+
+    # -------------------------
+    # OUTPUT
+    # -------------------------
+    print("\n===== TAC =====")
+    for line in tac:
+        print(line)
+
+    print("\n===== QUADRUPLES =====")
+    for i, q in enumerate(quads):
+        print(i, q)
+
+    print("\n===== TRIPLES =====")
+    for i, t in enumerate(triples):
+        print(i, t)
+
+    print("\n===== INDIRECT TRIPLES =====")
+    for i in range(len(triples)):
+        print(i, triples[i])
+
+
+# =====================================================
+# USER INPUT
+# =====================================================
+
+condition = input("Enter condition (leave blank if none): ")
+assignment = input("Enter assignment (e.g., a = b + c): ")
+
+generate(condition, assignment)
+
+
+#6 code optimization reduce common 
+print("\n===== CODE OPTIMIZATION =====")
+
+code = [
+    "t1 = a + b",
+    "t2 = a + b",
+    "t3 = t2 + 0",
+    "t4 = t3 * 1",
+    "t5 = 2 * i",     # strength reduction
+    "t6 = a + b",     # loop invariant
+]
+
+seen = {}
+optimized = []
+loop_invariant = []
+
+for line in code:
+    lhs, rhs = line.split("=")
+    lhs = lhs.strip()
+    rhs = rhs.strip()
+
+    # -------------------------
+    # Common Subexpression
+    # -------------------------
+    if rhs in seen:
+        optimized.append(f"{lhs} = {seen[rhs]}")
+        continue
+    else:
+        seen[rhs] = lhs
+
+    # -------------------------
+    # Algebraic Simplification
+    # -------------------------
+    rhs = rhs.replace("+ 0", "")
+    rhs = rhs.replace("* 1", "")
+    rhs = rhs.replace("1 *", "")
+
+    # -------------------------
+    # Strength Reduction
+    # -------------------------
+    if "* 2" in rhs:
+        var = rhs.split("*")[0].strip()
+        rhs = f"{var} + {var}"
+
+    # -------------------------
+    # Loop Invariant Detection
+    # -------------------------
+    if rhs == "a + b":
+        loop_invariant.append(f"{lhs} = {rhs}")
+        continue
+
+    optimized.append(f"{lhs} = {rhs}")
+
+# -------------------------
+# OUTPUT
+# -------------------------
+print("\nLoop Invariant Code (move outside loop):")
+for i in loop_invariant:
+    print(i)
+
+print("\nOptimized Code:")
+for i in optimized:
+    print(i)
